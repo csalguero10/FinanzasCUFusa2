@@ -18,7 +18,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
-st.set_page_config(page_title="Facturación Cu2Fusa", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Facturación Cu2Fusa", layout="wide")
 
 DATA_DIR = Path(__file__).parent / "data"
 FACT_DEFAULT = DATA_DIR / "Facturacion_Cu2Fusa.xlsx"
@@ -37,7 +37,7 @@ def check_password() -> bool:
         return True
     if st.session_state.get("auth_ok"):
         return True
-    st.title("🔒 Acceso restringido")
+    st.title("Acceso restringido")
     pwd = st.text_input("Contraseña", type="password")
     if pwd:
         if pwd == expected:
@@ -101,13 +101,16 @@ def load_notas(src) -> pd.DataFrame:
 if not check_password():
     st.stop()
 
-if not FACT_DEFAULT.exists() or not NC_DEFAULT.exists():
-    st.title("📊 Facturación y Notas Crédito")
-    st.error("Faltan los archivos de datos en la carpeta `data/`.")
+fact_src = FACT_DEFAULT if FACT_DEFAULT.exists() else None
+nc_src = NC_DEFAULT if NC_DEFAULT.exists() else None
+
+if fact_src is None or nc_src is None:
+    st.title("Facturación y Notas Crédito")
+    st.info("Coloca los dos Excel en la carpeta `data/`.")
     st.stop()
 
-fact = load_facturacion(FACT_DEFAULT)
-notas = load_notas(NC_DEFAULT)
+fact = load_facturacion(fact_src)
+notas = load_notas(nc_src)
 
 # Enlazar cada nota con su factura (fecha, trámite, expediente, total de la factura)
 notas = notas.merge(
@@ -118,13 +121,24 @@ notas = notas.merge(
 )
 
 # ---------------------------------------------------------------- filtros
-st.sidebar.header("🔎 Filtros")
+st.sidebar.header("Filtros")
+def filtro_desplegable(label, opciones, key, format_func=str):
+    """Filtro dentro de un desplegable con opción 'Seleccionar todos'."""
+    with st.sidebar.expander(label):
+        todos = st.checkbox("Seleccionar todos", value=True, key=f"{key}_all")
+        if todos:
+            return list(opciones)
+        return st.multiselect(label, opciones, default=[], key=key,
+                              format_func=format_func, label_visibility="collapsed",
+                              placeholder="Elige una o más opciones")
+
+
 años = sorted(set(fact["AÑO"].dropna().astype(int)) | set(notas["AÑO"].dropna().astype(int)))
-sel_años = st.sidebar.multiselect("Año", años, default=años)
-sel_meses = st.sidebar.multiselect("Mes", list(range(1, 13)), default=list(range(1, 13)),
-                                   format_func=lambda m: MESES[m - 1])
+sel_años = filtro_desplegable("Año", años, "f_año")
+sel_meses = filtro_desplegable("Mes", list(range(1, 13)), "f_mes",
+                               format_func=lambda m: MESES[m - 1])
 tramites = sorted(fact["TRAMITE"].unique())
-sel_tram = st.sidebar.multiselect("Trámite", tramites, default=tramites)
+sel_tram = filtro_desplegable("Trámite", tramites, "f_tram")
 busca = st.sidebar.text_input("Cliente (nombre o NIT)", placeholder="Ej: PACHON o 900298031")
 busca_exp = st.sidebar.text_input("Expediente / N.º factura", placeholder="Ej: 210004 o 89")
 
@@ -159,7 +173,7 @@ f = filtra_fact(fact)
 n = filtra_nc(notas)
 
 # ---------------------------------------------------------------- encabezado y KPIs
-st.title("📊 Facturación y Notas Crédito · Cu2Fusa")
+st.title("Facturación y Notas Crédito · Cu2Fusa")
 st.caption(
     f"Facturas del {fact['FECHA'].min():%d/%m/%Y} al {fact['FECHA'].max():%d/%m/%Y} · "
     f"{len(fact):,} facturas y {len(notas)} notas crédito en total".replace(",", ".")
@@ -174,7 +188,7 @@ k4.metric("Neto (facturado − NC)", cop(tot_fact - tot_nc))
 k5.metric("IVA neto", cop(f["VALOR IVA"].sum() - n["IVA"].sum()))
 
 tab_res, tab_fact, tab_nc, tab_cli = st.tabs(
-    ["📈 Resumen", "🧾 Facturación", "↩️ Notas crédito", "👥 Clientes"])
+    ["Resumen", "Facturación", "Notas crédito", "Clientes"])
 
 # ---------------------------------------------------------------- Resumen
 with tab_res:
@@ -253,7 +267,7 @@ with tab_fact:
             "Con NC": st.column_config.CheckboxColumn("Tiene NC"),
         },
     )
-    st.download_button("⬇️ Descargar facturas filtradas (Excel)",
+    st.download_button("Descargar facturas filtradas (Excel)",
                        to_excel({"Facturacion": vista}), "facturacion_filtrada.xlsx")
 
 # ---------------------------------------------------------------- Notas crédito
@@ -278,7 +292,7 @@ with tab_nc:
                                                                format="%.1f %%"),
         },
     )
-    st.download_button("⬇️ Descargar notas crédito filtradas (Excel)",
+    st.download_button("Descargar notas crédito filtradas (Excel)",
                        to_excel({"Notas credito": vista_nc}), "notas_credito_filtradas.xlsx")
 
 # ---------------------------------------------------------------- Clientes
@@ -315,5 +329,5 @@ with tab_cli:
             "Neto": st.column_config.NumberColumn(format="$ %,.0f"),
         },
     )
-    st.download_button("⬇️ Descargar resumen por cliente (Excel)",
+    st.download_button("Descargar resumen por cliente (Excel)",
                        to_excel({"Clientes": cli}), "clientes.xlsx")
