@@ -7,8 +7,7 @@ Lee dos Excel:
   - Notas_Credito_Cu2Fusa.xlsx  (Prefijo Nota, Numero Nota, Prefijo Factura, Numero Factura,
                                   Nit Cliente, Nombre Cliente, Fecha Nota, Subtotal, IVA, Total Nota)
 
-Por defecto los busca en la carpeta ./data junto a este archivo; también se pueden subir desde
-la barra lateral. Si en .streamlit/secrets.toml existe `password = "..."`, la app pide contraseña.
+Los busca en la carpeta ./data junto a este archivo. Si en .streamlit/secrets.toml existe `password = "..."`, la app pide contraseña.
 """
 
 from io import BytesIO

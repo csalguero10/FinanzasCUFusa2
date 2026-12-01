@@ -1,0 +1,15 @@
+# Excel
+*.xlsx
+*.xls
+*.xlsm
+~$*
+
+# Python
+__pycache__/
+*.pyc
+
+# macOS
+.DS_Store
+
+# Secrets de Streamlit
+.streamlit/secrets.toml
